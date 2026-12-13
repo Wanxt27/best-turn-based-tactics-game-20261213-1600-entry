@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BARISAN REMBULAN — Tactics of the Moonlit Archipelago</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: radial-gradient(1100px 640px at 50% -10%, #2b3565 0%, #161b38 46%, #0b0e22 100%);
+    color: #f0e7d3; min-height: 100vh; overflow-x: hidden;
+  }
+  #stars { position: fixed; inset: 0; pointer-events: none; opacity: .8; }
+  #app { position: relative; width: 1248px; margin: 0 auto; padding: 10px 0 14px; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 2px 4px 8px; }
+  h1 { font-size: 27px; letter-spacing: 3px; color: #ffd98a; text-shadow: 0 2px 14px rgba(255,190,90,.35); }
+  h1 .moon { color: #f6ecd2; }
+  .tagline { font-style: italic; color: #b9c2e4; font-size: 13.5px; }
+  header .spacer { flex: 1; }
+  .chip {
+    background: rgba(24,30,58,.85); border: 1px solid #4a548a; border-radius: 999px;
+    padding: 4px 13px; font-size: 13px; color: #dfe6ff; white-space: nowrap;
+  }
+  .chip b { color: #ffd98a; }
+  #layout { display: flex; gap: 14px; align-items: flex-start; }
+  #boardWrap {
+    position: relative; border: 3px solid #8a6a3b; border-radius: 10px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 0 0 2px #2a2140; overflow: hidden;
+    background: #1c2447; flex: none;
+  }
+  canvas#board { display: block; width: 768px; height: 576px; cursor: pointer; }
+  #phaseBanner {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%,-50%);
+    font-size: 40px; letter-spacing: 4px; color: #ffe9a8; text-align: center;
+    text-shadow: 0 3px 18px rgba(0,0,0,.8); pointer-events: none; opacity: 0;
+    transition: opacity .25s; white-space: nowrap;
+  }
+  #phaseBanner small { display: block; font-size: 15px; letter-spacing: 2px; color: #cfd8ff; }
+  #overlay {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(9,11,28,.72); z-index: 5;
+  }
+  #overlay.show { display: flex; }
+  .panel-card {
+    width: 560px; max-height: 540px; overflow: auto; background: linear-gradient(180deg,#232a52,#171d3d);
+    border: 2px solid #c9a24f; border-radius: 14px; padding: 24px 30px; text-align: center;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }
+  .panel-card h2 { color: #ffd98a; letter-spacing: 2px; font-size: 26px; margin-bottom: 6px; }
+  .panel-card p { color: #d8def5; font-size: 14.5px; line-height: 1.5; margin: 8px 0; }
+  .panel-card .stars { font-size: 34px; color: #ffd54f; letter-spacing: 8px; margin: 6px 0; }
+  .mission-btn, .diff-btn {
+    display: block; width: 100%; text-align: left; margin: 8px 0; padding: 11px 15px;
+    background: rgba(38,46,86,.9); color: #f0e7d3; border: 1px solid #5a66a0; border-radius: 10px;
+    font-family: inherit; font-size: 15px; cursor: pointer;
+  }
+  .mission-btn:hover, .diff-btn:hover { border-color: #ffd98a; background: rgba(52,62,112,.95); }
+  .mission-btn small, .diff-btn small { display: block; color: #aeb9e2; font-size: 12.5px; margin-top: 2px; }
+  .mission-btn .done { color: #7ed492; float: right; }
+  .diff-row { display: flex; gap: 8px; }
+  .diff-btn { text-align: center; }
+  .diff-btn.active { border-color: #ffd98a; color: #ffd98a; }
+  aside { width: 452px; flex: none; display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    background: linear-gradient(180deg, rgba(34,41,78,.94), rgba(22,27,55,.94));
+    border: 1px solid #4a548a; border-radius: 12px; padding: 11px 14px;
+  }
+  .card h3 { font-size: 12px; letter-spacing: 2.4px; color: #9fb0e8; text-transform: uppercase; margin-bottom: 7px; }
+  #turnOrder { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .turn-pip {
+    display: flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px; border-radius: 999px;
+    background: rgba(16,20,42,.8); border: 1px solid #424c7e; font-size: 12px;
+  }
+  .turn-pip .dot { width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 10.5px; font-weight: bold; color: #141830; }
+  .turn-pip.foe { border-color: #7e4250; }
+  .turn-pip.acted { opacity: .42; }
+  .turn-pip.active { border-color: #ffd98a; box-shadow: 0 0 0 1px #ffd98a; }
+  .turn-sep { color: #ffd98a; font-size: 15px; padding: 0 1px; }
+  #unitCard .name { font-size: 20px; color: #ffe9a8; }
+  #unitCard .cls { color: #b9c2e4; font-style: italic; font-size: 13px; }
+  .statgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 8px 0 4px; }
+  .stat { background: rgba(14,18,38,.75); border-radius: 8px; padding: 5px 4px; text-align: center; }
+  .stat b { display: block; font-size: 16px; color: #fff3d6; }
+  .stat span { font-size: 10px; letter-spacing: 1.2px; color: #93a3d8; text-transform: uppercase; }
+  .hpbar { height: 9px; background: #10142e; border-radius: 99px; overflow: hidden; margin: 6px 0 2px; }
+  .hpbar i { display: block; height: 100%; background: linear-gradient(90deg,#57b06e,#8fe0a4); }
+  .hpbar.foe i { background: linear-gradient(90deg,#c94f5e,#ff8a94); }
+  .ability { font-size: 13px; color: #ffd9a0; margin-top: 5px; line-height: 1.4; }
+  .ability .cd { color: #93a3d8; }
+  #forecast { display: none; border-color: #c9a24f; }
+  #forecast.show { display: block; }
+  #forecast .vs { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+  #forecast .vs b { color: #ffe9a8; }
+  #forecast .nums { display: flex; gap: 14px; margin-top: 6px; font-size: 14px; flex-wrap: wrap; }
+  #forecast .nums b { color: #ffd98a; font-size: 17px; }
+  #forecast .counter { color: #ff9aa4; }
+  #forecast .lethal { color: #7ed492; font-weight: bold; }
+  #actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button.act {
+    flex: 1 1 auto; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    font-family: inherit; font-size: 14.5px; letter-spacing: .4px;
+    background: linear-gradient(180deg,#3a467c,#2a3464); color: #f0e7d3; border: 1px solid #6674b4;
+  }
+  button.act:hover:not(:disabled) { border-color: #ffd98a; color: #ffe9a8; }
+  button.act:disabled { opacity: .38; cursor: default; }
+  button.act.primary { background: linear-gradient(180deg,#a87c2e,#7d5a1e); border-color: #e8c476; color: #fff6dd; }
+  button.act.armed { background: linear-gradient(180deg,#b3542e,#843c1e); border-color: #ffb37a; color: #ffe9d6; }
+  #log { height: 104px; overflow-y: auto; font-size: 13px; line-height: 1.5; color: #c6cfee; }
+  #log .good { color: #8fe0a4; } #log .bad { color: #ff9aa4; } #log .gold { color: #ffd98a; }
+  footer { display: flex; gap: 14px; align-items: center; padding: 9px 4px 0; color: #93a3d8; font-size: 12.5px; flex-wrap: wrap; }
+  footer b { color: #d8def5; font-weight: normal; border: 1px solid #424c7e; border-bottom-width: 2px;
+    border-radius: 5px; padding: 0 5px; font-size: 11.5px; }
+  #objective { color: #ffd9a0; font-style: italic; }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div id="app">
+  <header>
+    <h1>BARISAN <span class="moon">☾</span> REMBULAN</h1>
+    <div class="tagline">turn-based tactics of the moonlit archipelago</div>
+    <div class="spacer"></div>
+    <div class="chip" id="missionChip">—</div>
+    <div class="chip" id="roundChip">Round <b>1</b></div>
+    <div class="chip" id="phaseChip"><b>Your turn</b></div>
+  </header>
+  <div id="layout">
+    <div id="boardWrap">
+      <canvas id="board" width="768" height="576"></canvas>
+      <div id="phaseBanner"></div>
+      <div id="overlay"></div>
+    </div>
+    <aside>
+      <div class="card">
+        <h3>Turn order — militia, then raiders</h3>
+        <div id="turnOrder"></div>
+      </div>
+      <div class="card" id="unitCard"></div>
+      <div class="card" id="forecast"></div>
+      <div class="card">
+        <h3>Orders</h3>
+        <div id="actions"></div>
+      </div>
+      <div class="card">
+        <h3>Battle log</h3>
+        <div id="log"></div>
+      </div>
+    </aside>
+  </div>
+  <footer>
+    <span id="objective"></span>
+    <span><b>Click</b> select / move / strike</span>
+    <span><b>Tab</b> next unit</span>
+    <span><b>Arrows</b> cursor · <b>Enter</b> confirm</span>
+    <span><b>E</b> end turn</span>
+    <span><b>Esc</b> undo move</span>
+    <span><b>H</b> help</span>
+    <span><b>P</b> pause</span>
+    <span><b>M</b> sound</span>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
